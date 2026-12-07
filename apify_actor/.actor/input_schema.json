@@ -24,20 +24,24 @@
     "shiftMs": {
       "title": "Global Time Shift (ms)",
       "type": "integer",
-      "default": 0,
-      "description": "Shift all cues forward (+ms) or backward (-ms), e.g. +500 or -650."
+      "description": "Shift all cues forward (+ms) or backward (-ms), e.g. +500 or -650.",
+      "editor": "number",
+      "default": 0
     },
     "speedFactor": {
       "title": "Linear Speed Multiplier",
       "type": "number",
+      "description": "Multiply all timestamps linearly (1.0 = unchanged). Combined with fpsPreset if both are set.",
+      "editor": "number",
       "default": 1.0,
       "minimum": 0.1,
-      "maximum": 10.0,
-      "description": "Multiply all timestamps linearly (1.0 = unchanged). Combined with fpsPreset if both are set."
+      "maximum": 10.0
     },
     "fpsPreset": {
       "title": "Broadcast FPS Conversion Preset",
       "type": "string",
+      "description": "Optional broadcast frame-rate conversion preset to eliminate progressive timing drift.",
+      "editor": "select",
       "default": "",
       "enum": ["", "23.976->25", "25->23.976", "29.97->30", "30->29.97", "24->25", "25->24"],
       "enumTitles": [
@@ -53,26 +57,36 @@
     "fixOverlaps": {
       "title": "Auto-Fix Overlaps & Negative Durations",
       "type": "boolean",
+      "description": "Automatically trim overlapping subtitle cue boundaries and repair zero or negative cue durations.",
+      "editor": "checkbox",
       "default": true
     },
     "stripTags": {
       "title": "Strip HTML & ASS Override Style Tags",
       "type": "boolean",
+      "description": "Remove HTML formatting tags (<i>, <b>, <font>) and ASS/SSA override blocks ({\\an8}, {\\pos(...)}) from subtitle text.",
+      "editor": "checkbox",
       "default": false
     },
     "wrapLines": {
       "title": "Smart Wrap Long Lines (CN<=24 / EN<=45)",
       "type": "boolean",
+      "description": "Wrap long subtitle lines into readable two-line cues targeting <=24 CJK characters or <=45 Latin characters.",
+      "editor": "checkbox",
       "default": false
     },
     "dropEmpty": {
       "title": "Remove Empty Text Cues",
       "type": "boolean",
+      "description": "Drop subtitle cues that contain no visible text after trimming or tag stripping.",
+      "editor": "checkbox",
       "default": false
     },
     "outputFormat": {
       "title": "Fixed Subtitle Output Format",
       "type": "string",
+      "description": "Target subtitle output format to emit after auditing and applying repairs.",
+      "editor": "select",
       "default": "srt",
       "enum": ["srt", "vtt", "ass", "md", "none"],
       "enumTitles": ["SubRip (.srt)", "WebVTT (.vtt)", "ASS v4+ (.ass)", "Markdown Transcript (.md)", "Audit Only (no fixed output)"]
@@ -80,6 +94,8 @@
     "includeMarkdownTranscript": {
       "title": "Also Emit Clean Markdown Transcript",
       "type": "boolean",
+      "description": "Also include a clean timestamped Markdown transcript in each dataset output item.",
+      "editor": "checkbox",
       "default": false
     }
   }
