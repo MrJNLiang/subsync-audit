@@ -1,0 +1,17 @@
+.container { padding: 24rpx; background: #080d14; min-height: 100vh; color: #eef4fc; box-sizing: border-box; }
+.title { display: block; font-size: 34rpx; font-weight: 700; color: #38e2cc; }
+.sub { display: block; font-size: 23rpx; color: #93a7be; margin-top: 8rpx; line-height: 1.4; }
+.editor { width: 100%; height: 240rpx; margin-top: 18rpx; padding: 16rpx; background: #0f1724; border: 1px solid #243449; border-radius: 12rpx; color: #eef4fc; font-size: 24rpx; box-sizing: border-box; }
+.control-row { display: flex; align-items: center; gap: 10rpx; margin-top: 16rpx; flex-wrap: wrap; }
+.label { font-size: 24rpx; color: #93a7be; }
+.shift-input { width: 130rpx; padding: 8rpx 12rpx; background: #142033; border: 1px solid #243449; border-radius: 8rpx; color: #eef4fc; font-size: 24rpx; }
+.mini-btn { padding: 0 14rpx; line-height: 54rpx; font-size: 22rpx; background: #142033; color: #eef4fc; border: 1px solid #243449; margin: 0; }
+.picker-btn { padding: 10rpx 16rpx; font-size: 22rpx; background: #142033; color: #38e2cc; border: 1px solid #243449; border-radius: 8rpx; }
+.actions { display: flex; gap: 14rpx; margin-top: 16rpx; }
+.btn { flex: 1; font-size: 26rpx; background: #142033; color: #eef4fc; border: 1px solid #243449; }
+.btn.primary { background: #135d66; border-color: #38e2cc; font-weight: 600; }
+.stats { display: flex; justify-content: space-between; margin-top: 16rpx; padding: 12rpx 16rpx; background: #0f1724; border-radius: 10rpx; font-size: 22rpx; color: #f5b953; }
+.issue-box { margin-top: 14rpx; padding: 14rpx; background: #0f1724; border: 1px solid #243449; border-radius: 10rpx; max-height: 200rpx; overflow-y: auto; }
+.issue-item { font-size: 22rpx; margin-bottom: 8rpx; line-height: 1.4; }
+.issue-rule { color: #f87171; font-weight: 700; margin-right: 8rpx; }
+.issue-msg { color: #d6e4f5; }

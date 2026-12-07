@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SubSync Audit · 在线字幕质检 / 时间轴校准 / SRT·VTT·ASS·Markdown 互转</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080d14;
+      --panel: #0f1724;
+      --panel-2: #142033;
+      --border: #243449;
+      --border-hi: #345071;
+      --text: #eef4fc;
+      --muted: #93a7be;
+      --cyan: #38e2cc;
+      --blue: #58a6ff;
+      --green: #34d399;
+      --amber: #f5b953;
+      --red: #f87171;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, #112238 0%, var(--bg) 48%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.9);
+      backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 226, 204, 0.35);
+      background: rgba(56, 226, 204, 0.1);
+      color: var(--cyan);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 24px 32px;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; padding: 14px; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #cfe0f4;
+    }
+    .dropzone {
+      border: 1.5px dashed var(--border-hi);
+      border-radius: 10px;
+      padding: 14px;
+      background: rgba(20, 32, 51, 0.55);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover {
+      border-color: var(--cyan);
+      background: rgba(56, 226, 204, 0.08);
+    }
+    .dropzone-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dropzone-hint strong {
+      color: var(--text);
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    button, select, input[type="number"], input[type="text"] {
+      font: inherit;
+      font-size: 12.5px;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+    }
+    button {
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.05s;
+    }
+    button:hover {
+      border-color: var(--border-hi);
+      background: #1b2c44;
+    }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: linear-gradient(135deg, #135d66, #187a82);
+      border-color: var(--cyan);
+      color: #f3ffff;
+      font-weight: 600;
+    }
+    button.primary:hover {
+      background: linear-gradient(135deg, #17717c, #1d9099);
+    }
+    button.ghost {
+      padding: 4px 8px;
+      font-size: 11.5px;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: #d6e4f5;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    textarea {
+      width: 100%;
+      min-height: 230px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #070c13;
+      color: #ddeaf8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      background: #0b121d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    @media (max-width: 640px) {
+      .controls-grid { grid-template-columns: 1fr; }
+    }
+    .score-banner {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      align-items: center;
+      background: #0b131f;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .score-circle {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 3px solid var(--cyan);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(56, 226, 204, 0.06);
+    }
+    .score-circle.good { border-color: var(--green); color: var(--green); }
+    .score-circle.warn { border-color: var(--amber); color: var(--amber); }
+    .score-circle.bad { border-color: var(--red); color: var(--red); }
+    .score-circle strong { font-size: 22px; line-height: 1.1; }
+    .score-circle span { font-size: 10px; color: var(--muted); }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 560px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat {
+      background: #101b2b;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+    .stat span { display: block; font-size: 10.5px; color: var(--muted); }
+    .stat strong { font-size: 14px; color: var(--text); }
+    .issue-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #080e17;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .issue-item {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: #101a29;
+      border-left: 3px solid var(--amber);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .issue-item.error { border-left-color: var(--red); }
+    .issue-item.warning { border-left-color: var(--amber); }
+    .issue-item.info { border-left-color: var(--blue); }
+    .badge {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+    .badge.error { background: rgba(248, 113, 113, 0.16); color: #fca5a5; }
+    .badge.warning { background: rgba(245, 185, 83, 0.16); color: #fcd34d; }
+    .badge.info { background: rgba(88, 166, 255, 0.16); color: #93c5fd; }
+    .issue-meta {
+      color: var(--muted);
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      margin-right: 6px;
+    }
+    .empty-state {
+      color: var(--green);
+      font-size: 12.5px;
+      padding: 14px;
+      text-align: center;
+    }
+    .cta-bar {
+      max-width: 1320px;
+      margin: 0 auto 28px;
+      padding: 0 24px;
+    }
+    .cta-card {
+      background: linear-gradient(135deg, rgba(19, 43, 66, 0.9), rgba(14, 24, 38, 0.95));
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .cta-text h2 {
+      margin: 0 0 4px;
+      font-size: 14.5px;
+      color: var(--cyan);
+    }
+    .cta-text p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .cta-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cta-pill {
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      background: rgba(15, 23, 36, 0.85);
+    }
+    .cta-pill.highlight {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(56, 226, 204, 0.1);
+    }
+    .toast {
+      font-size: 12px;
+      color: var(--cyan);
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>
+        <span data-i18n="title">SubSync Audit · 视频字幕质检与自动校轴</span>
+        <span class="pill" data-i18n="badge">MIT 开源核心 · 100% 本地离线</span>
+      </h1>
+      <p data-i18n="subtitle">面向 RunningHub / VibeX 视频创作者：拖入 SRT / WebVTT / ASS，实时 9 项质检打分 + 毫秒偏移 / 帧率缩放 + 一键修复导出</p>
+    </div>
+    <div class="header-actions">
+      <button id="btn-lang" type="button">EN / 中文</button>
+      <button id="btn-demo" type="button" data-i18n="btn_demo">载入问题示例</button>
+      <button id="btn-clear" type="button" data-i18n="btn_clear">清空</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left column: input + fixer controls -->
+    <section class="card">
+      <div class="section-title">
+        <span data-i18n="sec_input">1. 导入或粘贴字幕 (SRT / WebVTT / ASS · 自动兼容 UTF-8 / BOM / GB18030)</span>
+        <span id="file-meta" style="font-size:11px;color:var(--muted)">—</span>
+      </div>
+
+      <div id="dropzone" class="dropzone">
+        <div class="dropzone-hint">
+          <strong data-i18n="drop_title">拖放字幕文件到此处</strong>
+          <div data-i18n="drop_sub">支持 .srt / .vtt / .ass / .ssa，纯浏览器本地解析不上传服务器</div>
+        </div>
+        <div class="row">
+          <input type="file" id="file-in" accept=".srt,.vtt,.ass,.ssa,.txt" style="max-width:210px">
+        </div>
+      </div>
+
+      <textarea id="input-sub" spellcheck="false" placeholder="粘贴 SRT / WebVTT / ASS 字幕内容，或点击右上角「载入问题示例」立即体验…"></textarea>
+
+      <div class="section-title">
+        <span data-i18n="sec_fix">2. 时间轴校准与自动修复参数</span>
+        <div class="row">
+          <button class="ghost" type="button" data-shift="-500">-500ms</button>
+          <button class="ghost" type="button" data-shift="-200">-200ms</button>
+          <button class="ghost" type="button" data-shift="200">+200ms</button>
+          <button class="ghost" type="button" data-shift="500">+500ms</button>
+          <button class="ghost" type="button" id="btn-reset-fix" data-i18n="btn_reset">重置参数</button>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <label class="field">
+          <span data-i18n="lbl_shift">整体毫秒偏移 (ms)</span>
+          <input id="opt-shift" type="number" value="0" step="50">
+        </label>
+        <label class="field">
+          <span data-i18n="lbl_fps">影视帧率线性缩放预设</span>
+          <select id="opt-fps">
+            <option value="">无 (保持原帧率)</option>
+            <option value="23.976->25">23.976 → 25 fps (PAL 加速)</option>
+            <option value="25->23.976">25 → 23.976 fps (NTSC 电影)</option>
+            <option value="29.97->30">29.97 → 30 fps</option>
+            <option value="30->29.97">30 → 29.97 fps</option>
+            <option value="24->25">24 → 25 fps</option>
+            <option value="25->24">25 → 24 fps</option>
+          </select>
+        </label>
+        <label class="field">
+          <span data-i18n="lbl_speed">自定义速率倍率</span>
+          <input id="opt-speed" type="number" value="1.0000" step="0.001" min="0.1" max="10">
+        </label>
+      </div>
+
+      <div class="row">
+        <label class="check-label"><input id="opt-overlaps" type="checkbox" checked> <span data-i18n="chk_overlap">消除时间重叠与负时长</span></label>
+        <label class="check-label"><input id="opt-strip" type="checkbox" checked> <span data-i18n="chk_strip">清理 HTML / ASS 标签</span></label>
+        <label class="check-label"><input id="opt-wrap" type="checkbox" checked> <span data-i18n="chk_wrap">中英智能断行 (CN≤24/EN≤45)</span></label>
+        <label class="check-label"><input id="opt-drop-empty" type="checkbox"> <span data-i18n="chk_empty">删除空字幕</span></label>
+      </div>
+
+      <div class="row" style="justify-content:space-between">
+        <label class="row" style="font-size:12px;color:var(--muted)">
+          <span data-i18n="lbl_export">导出格式</span>
+          <select id="opt-format">
+            <option value="srt">SubRip (.srt)</option>
+            <option value="vtt">WebVTT (.vtt)</option>
+            <option value="ass">ASS v4+ (.ass)</option>
+            <option value="md">Markdown 逐字稿 (.md)</option>
+          </select>
+        </label>
+        <button id="btn-run" class="primary" type="button" data-i18n="btn_run">立即质检并修复</button>
+      </div>
+    </section>
+
+    <!-- Right column: live QC dashboard + issues + fixed preview -->
+    <section class="card">
+      <div class="section-title">
+        <span data-i18n="sec_qc">3. 实时质检评分与问题明细 (9 项规则)</span>
+        <span id="score-delta" style="font-size:12px;color:var(--green)">—</span>
+      </div>
+
+      <div class="score-banner">
+        <div id="score-circle" class="score-circle">
+          <strong id="st-score">—</strong>
+          <span data-i18n="score_unit">原质检分</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat"><span data-i18n="st_fmt_lbl">识别格式</span><strong id="st-fmt">—</strong></div>
+          <div class="stat"><span data-i18n="st_cues_lbl">字幕条数</span><strong id="st-cues">0</strong></div>
+          <div class="stat"><span data-i18n="st_issues_lbl">检出异常</span><strong id="st-issues">0</strong></div>
+          <div class="stat"><span data-i18n="st_cps_lbl">峰值 CPS</span><strong id="st-cps">0</strong></div>
+        </div>
+      </div>
+
+      <div id="issue-list" class="issue-list" aria-live="polite">
+        <div class="empty-state" style="color:var(--muted)" data-i18n="issue_placeholder">等待导入或粘贴字幕以开始实时质检…</div>
+      </div>
+
+      <div class="section-title">
+        <span data-i18n="sec_out">4. 修复与转换结果预览</span>
+        <span id="toast" class="toast"></span>
+      </div>
+
+      <div class="row">
+        <button id="btn-copy" type="button" data-i18n="btn_copy">复制结果</button>
+        <button id="btn-dl-srt" type="button" data-i18n="btn_dl_srt">下载 .srt</button>
+        <button id="btn-dl-vtt" type="button" data-i18n="btn_dl_vtt">下载 .vtt</button>
+        <button id="btn-dl-md" type="button" data-i18n="btn_dl_md">下载 .md 逐字稿</button>
+        <button id="btn-dl-json" type="button" data-i18n="btn_dl_json">下载 QC JSON</button>
+      </div>
+
+      <textarea id="output-sub" readonly spellcheck="false" placeholder="修复并转换后的干净 UTF-8 字幕或 Markdown 逐字稿将在此实时显示…"></textarea>
+    </section>
+  </main>
+
+  <section class="cta-bar">
+    <div class="cta-card">
+      <div class="cta-text">
+        <h2 data-i18n="cta_title">需要一次性批量质检几十集剧集 / 自动化接入 Whisper & n8n 工作流？</h2>
+        <p data-i18n="cta_desc">同源 MIT 开源核心提供多端专业版本：离线批量 CLI 工具包（生成汇总 Markdown + JSON 质检报告）与云端 Apify MCP / API 服务，冷启动超低价破冰。</p>
+      </div>
+      <div class="cta-links">
+        <a class="cta-pill highlight" href="https://apify.com/store" target="_blank" rel="noopener noreferrer" data-i18n="cta_apify">Apify Pro API / MCP ($0.001 起)</a>
+        <a class="cta-pill" href="https://gumroad.com" target="_blank" rel="noopener noreferrer" data-i18n="cta_gumroad">Gumroad 离线批量版 ($0+ / $2)</a>
+        <a class="cta-pill" href="https://afdian.com" target="_blank" rel="noopener noreferrer" data-i18n="cta_afdian">爱发电离线批量版 (¥3 早鸟)</a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    "use strict";
+
+    const $ = (id) => document.getElementById(id);
+
+    const FPS_PRESETS = {
+      "23.976->25": (24000 / 1001) / 25,
+      "25->23.976": 25 / (24000 / 1001),
+      "29.97->30": (30000 / 1001) / 30,
+      "30->29.97": 30 / (30000 / 1001),
+      "24->25": 24 / 25,
+      "25->24": 25 / 24
+    };
+
+    const RULE_META = {
+      negative_duration: { sev: "error", weight: 12, cap: 35 },
+      overlap: { sev: "error", weight: 9, cap: 30 },
+      empty_text: { sev: "error", weight: 8, cap: 25 },
+      high_cps: { sev: "warning", weight: 5, cap: 20 },
+      too_short: { sev: "warning", weight: 4, cap: 15 },
+      too_long: { sev: "warning", weight: 4, cap: 15 },
+      long_line: { sev: "warning", weight: 3.5, cap: 15 },
+      too_many_lines: { sev: "warning", weight: 4, cap: 15 },
+      large_gap: { sev: "info", weight: 1.5, cap: 10 }
+    };
+
+    const I18N = {
+      zh: {
+        title: "SubSync Audit · 视频字幕质检与自动校轴",
+        badge: "MIT 开源核心 · 100% 本地离线",
+        subtitle: "面向 RunningHub / VibeX 视频创作者：拖入 SRT / WebVTT / ASS，实时 9 项质检打分 + 毫秒偏移 / 帧率缩放 + 一键修复导出",
+        btn_demo: "载入问题示例",
+        btn_clear: "清空",
+        sec_input: "1. 导入或粘贴字幕 (SRT / WebVTT / ASS · 自动兼容 UTF-8 / BOM / GB18030)",
+        drop_title: "拖放字幕文件到此处",
+        drop_sub: "支持 .srt / .vtt / .ass / .ssa，纯浏览器本地解析不上传服务器",
+        sec_fix: "2. 时间轴校准与自动修复参数",
+        btn_reset: "重置参数",
+        lbl_shift: "整体毫秒偏移 (ms)",
+        lbl_fps: "影视帧率线性缩放预设",
+        lbl_speed: "自定义速率倍率",
+        chk_overlap: "消除时间重叠与负时长",
+        chk_strip: "清理 HTML / ASS 标签",
+        chk_wrap: "中英智能断行 (CN≤24/EN≤45)",
+        chk_empty: "删除空字幕",
+        lbl_export: "导出格式",
+        btn_run: "立即质检并修复",
+        sec_qc: "3. 实时质检评分与问题明细 (9 项规则)",
+        score_unit: "原质检分",
+        st_fmt_lbl: "识别格式",
+        st_cues_lbl: "字幕条数",
+        st_issues_lbl: "检出异常",
+        st_cps_lbl: "峰值 CPS",
+        issue_placeholder: "等待导入或粘贴字幕以开始实时质检…",
+        sec_out: "4. 修复与转换结果预览",
+        btn_copy: "复制结果",
+        btn_dl_srt: "下载 .srt",
+        btn_dl_vtt: "下载 .vtt",
+        btn_dl_md: "下载 .md 逐字稿",
+        btn_dl_json: "下载 QC JSON",
+        cta_title: "需要一次性批量质检几十集剧集 / 自动化接入 Whisper & n8n 工作流？",
+        cta_desc: "同源 MIT 开源核心提供多端专业版本：离线批量 CLI 工具包（生成汇总 Markdown + JSON 质检报告）与云端 Apify MCP / API 服务，冷启动超低价破冰。",
+        cta_apify: "Apify Pro API / MCP ($0.001 起)",
+        cta_gumroad: "Gumroad 离线批量版 ($0+ / $2)",
+        cta_afdian: "爱发电离线批量版 (¥3 早鸟)"
+      },
+      en: {
+        title: "SubSync Audit · Subtitle QC, Sync & Converter",
+        badge: "MIT Open Core · 100% Offline",
+        subtitle: "Built for RunningHub / VibeX creators: drop SRT / WebVTT / ASS for 9-rule QC scoring, ms shift, FPS stretch, and 1-click export",
+        btn_demo: "Load Sample",
+        btn_clear: "Clear",
+        sec_input: "1. Drop or Paste Subtitles (SRT / WebVTT / ASS · UTF-8 / BOM / GB18030)",
+        drop_title: "Drop subtitle file here",
+        drop_sub: "Supports .srt / .vtt / .ass / .ssa — runs 100% locally in your browser",
+        sec_fix: "2. Timing Calibration & Auto-Fix Options",
+        btn_reset: "Reset",
+        lbl_shift: "Global Shift (ms)",
+        lbl_fps: "Broadcast FPS Preset",
+        lbl_speed: "Custom Speed Factor",
+        chk_overlap: "Fix overlaps & negative duration",
+        chk_strip: "Strip HTML / ASS tags",
+        chk_wrap: "Smart wrap (CN<=24 / EN<=45)",
+        chk_empty: "Drop empty cues",
+        lbl_export: "Preview Format",
+        btn_run: "Audit & Auto-Fix",
+        sec_qc: "3. Live QC Score & Issues (9 Rules)",
+        score_unit: "Raw Score",
+        st_fmt_lbl: "Format",
+        st_cues_lbl: "Cues",
+        st_issues_lbl: "Issues",
+        st_cps_lbl: "Peak CPS",
+        issue_placeholder: "Drop or paste a subtitle file to run live QC...",
+        sec_out: "4. Fixed Output Preview",
+        btn_copy: "Copy Output",
+        btn_dl_srt: "Download .srt",
+        btn_dl_vtt: "Download .vtt",
+        btn_dl_md: "Download .md",
+        btn_dl_json: "Download QC JSON",
+        cta_title: "Need multi-episode batch QC or Whisper / n8n automation?",
+        cta_desc: "Get the same MIT core as an offline batch CLI (JSON + Markdown reports) or cloud Apify Actor / MCP Server at launch pricing.",
+        cta_apify: "Apify Pro API / MCP ($0.001+)",
+        cta_gumroad: "Gumroad Batch CLI ($0+ / $2)",
+        cta_afdian: "Afdian Early Bird (¥3)"
+      }
+    };
+
+    let currentLang = "zh";
+    let currentFilename = "subsync_output";
+    let currentEncoding = "utf-8";
+    let lastFixedCues = [];
+    let lastAuditBefore = null;
+    let lastAuditAfter = null;
+
+    function applyLang(lang) {
+      currentLang = lang;
+      const dict = I18N[lang];
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+    }
+
+    function showToast(msg) {
+      $("toast").textContent = msg;
+      window.clearTimeout(showToast._t);
+      showToast._t = window.setTimeout(() => { $("toast").textContent = ""; }, 2600);
+    }
+
+    function stripStyleTags(text) {
+      return String(text || "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n")
+        .replace(/\\N|\\n/g, "\n")
+        .replace(/\{[^}]*\}/g, "")
+        .replace(/<\d{2}:\d{2}(?::\d{2})?\.\d{3}>/g, "")
+        .replace(/<\/?[a-zA-Z][a-zA-Z0-9._-]*(?:\s[^>]*)?>/g, "")
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, "\"")
+        .replace(/&#39;/g, "'")
+        .replace(/&nbsp;/g, " ")
+        .split("\n")
+        .map((ln) => ln.replace(/[ \t]+/g, " ").trim())
+        .join("\n")
+        .trim();
+    }
+
+    function isCjkChar(ch) {
+      const cp = ch.codePointAt(0);
+      return (
+        (cp >= 0x4e00 && cp <= 0x9fff) ||
+        (cp >= 0x3400 && cp <= 0x4dbf) ||
+        (cp >= 0x3040 && cp <= 0x30ff) ||
+        (cp >= 0xac00 && cp <= 0xd7af)
+      );
+    }
+
+    function isCjkDominant(text) {
+      const nonWs = Array.from(text).filter((ch) => !/\s/.test(ch));
+      if (!nonWs.length) return false;
+      let cjk = 0;
+      for (const ch of nonWs) if (isCjkChar(ch)) cjk++;
+      return (cjk / nonWs.length) >= 0.3;
+    }
+
+    function parseTsMs(ts, isAss) {
+      const raw = ts.trim();
+      if (isAss) {
+        const m = raw.match(/^(\d{1,2}):(\d{2}):(\d{2})[.,](\d{1,3})$/);
+        if (!m) return null;
+        const frac = m[4];
+        const ms = frac.length === 1 ? Number(frac) * 100 : frac.length === 2 ? Number(frac) * 10 : Number(frac.slice(0, 3));
+        return ((Number(m[1]) * 3600) + (Number(m[2]) * 60) + Number(m[3])) * 1000 + ms;
+      }
+      const m = raw.match(/^(?:(\d{1,3}):)?(\d{2}):(\d{2})[,.](\d{1,3})$/);
+      if (!m) return null;
+      const ms = Number(m[4].padEnd(3, "0").slice(0, 3));
+      return ((Number(m[1] || 0) * 3600) + (Number(m[2]) * 60) + Number(m[3])) * 1000 + ms;
+    }
+
+    function pad(n, w) { return String(Math.max(0, Math.floor(n))).padStart(w, "0"); }
+
+    function formatTsSrt(ms) {
+      const c = Math.max(0, Math.round(ms));
+      const h = Math.floor(c / 3600000);
+      const m = Math.floor((c % 3600000) / 60000);
+      const s = Math.floor((c % 60000) / 1000);
+      const ml = c % 1000;
+      return `${pad(h, 2)}:${pad(m, 2)}:${pad(s, 2)},${pad(ml, 3)}`;
+    }
+
+    function formatTsVtt(ms) { return formatTsSrt(ms).replace(",", "."); }
+
+    function formatTsAss(ms) {
+      const csTotal = Math.round(Math.max(0, ms) / 10);
+      const h = Math.floor(csTotal / 360000);
+      const m = Math.floor((csTotal % 360000) / 6000);
+      const s = Math.floor((csTotal % 6000) / 100);
+      const cs = csTotal % 100;
+      return `${h}:${pad(m, 2)}:${pad(s, 2)}.${pad(cs, 2)}`;
+    }
+
+    function formatTsClock(ms) {
+      const sec = Math.floor(Math.max(0, ms) / 1000);
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${pad(h, 2)}:${pad(m, 2)}:${pad(s, 2)}`;
+    }
+
+    function detectFormat(raw, filename) {
+      const clean = raw.replace(/^\ufeff/, "").trimStart();
+      if (/^WEBVTT/i.test(clean)) return "vtt";
+      if (/^\[(?:Script Info|Events|V4\+?\s*Styles)\]/im.test(clean) || /^Dialogue\s*:/im.test(clean)) return "ass";
+      const ext = (filename || "").split(".").pop().toLowerCase();
+      if (ext === "ass" || ext === "ssa") return "ass";
+      if (ext === "vtt") return "vtt";
+      if (ext === "srt") return "srt";
+      const m = clean.match(/\d{2}:\d{2}(?::\d{2})?([,.])\d{1,3}\s*-->/);
+      if (m) return m[1] === "." ? "vtt" : "srt";
+      return "srt";
+    }
+
+    function parseSubtitles(raw, filename) {
+      const hasBom = raw.startsWith("\ufeff");
+      const text = raw.replace(/^\ufeff/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      const fmt = detectFormat(text, filename);
+      const cues = [];
+      const arrowRe = /^\s*((?:\d{1,3}:)?\d{2}:\d{2}[,.]\d{1,3})\s*-->\s*((?:\d{1,3}:)?\d{2}:\d{2}[,.]\d{1,3})(?:\s+.*)?\s*$/;
+
+      if (fmt === "ass") {
+        const lines = text.split("\n");
+        let startCol = 1, endCol = 2, textCol = 9, fieldCount = 10;
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (/^format:/i.test(line)) {
+            const fields = line.slice(7).split(",").map((f) => f.trim().toLowerCase());
+            fieldCount = fields.length;
+            if (fields.includes("start")) startCol = fields.indexOf("start");
+            if (fields.includes("end")) endCol = fields.indexOf("end");
+            if (fields.includes("text")) textCol = fields.indexOf("text");
+          } else if (/^dialogue:/i.test(line)) {
+            const payload = line.slice(9).trimStart();
+            const parts = [];
+            let cur = 0;
+            const maxSplits = Math.max(fieldCount - 1, textCol);
+            for (let k = 0; k < maxSplits; k++) {
+              const idx = payload.indexOf(",", cur);
+              if (idx < 0) break;
+              parts.push(payload.slice(cur, idx));
+              cur = idx + 1;
+            }
+            parts.push(payload.slice(cur));
+            if (parts.length > Math.max(startCol, endCol)) {
+              const s = parseTsMs(parts[startCol], true);
+              const e = parseTsMs(parts[endCol], true);
+              if (s !== null && e !== null) {
+                const body = (parts[textCol] || "").replace(/\\N|\\n/g, "\n").replace(/\\h/g, " ");
+                cues.push({ index: cues.length + 1, start_ms: s, end_ms: e, text: body });
+              }
+            }
+          }
+        }
+      } else if (fmt === "vtt") {
+        const blocks = text.split(/\n{2,}/);
+        for (const block of blocks) {
+          const lines = block.split("\n").map((l) => l.trimEnd());
+          while (lines.length && !lines[0].trim()) lines.shift();
+          while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+          if (!lines.length) continue;
+          const first = lines[0].trim().toUpperCase();
+          if (first.startsWith("WEBVTT") || first.startsWith("NOTE") || first.startsWith("STYLE") || first.startsWith("REGION")) continue;
+          let tsIdx = -1, m = null;
+          for (let i = 0; i < Math.min(2, lines.length); i++) {
+            const mm = lines[i].match(arrowRe);
+            if (mm) { tsIdx = i; m = mm; break; }
+          }
+          if (!m) continue;
+          const s = parseTsMs(m[1], false);
+          const e = parseTsMs(m[2], false);
+          const idx = (tsIdx === 1 && /^\d+$/.test(lines[0].trim())) ? Number(lines[0].trim()) : cues.length + 1;
+          cues.push({ index: idx, start_ms: s, end_ms: e, text: lines.slice(tsIdx + 1).join("\n") });
+        }
+      } else {
+        const lines = text.split("\n");
+        const positions = [];
+        for (let i = 0; i < lines.length; i++) {
+          const m = lines[i].match(arrowRe);
+          if (m) {
+            positions.push({ lineIdx: i, start: parseTsMs(m[1], false), end: parseTsMs(m[2], false) });
+          }
+        }
+        for (let p = 0; p < positions.length; p++) {
+          const pos = positions[p];
+          let idx = p + 1;
+          if (pos.lineIdx > 0 && /^\d+$/.test(lines[pos.lineIdx - 1].trim())) {
+            if (pos.lineIdx === 1 || lines[pos.lineIdx - 2].trim() === "" || p === 0) {
+              idx = Number(lines[pos.lineIdx - 1].trim());
+            }
+          }
+          let endIdx = p + 1 < positions.length ? positions[p + 1].lineIdx : lines.length;
+          if (p + 1 < positions.length && endIdx > pos.lineIdx + 1 && /^\d+$/.test(lines[endIdx - 1].trim())) {
+            if (endIdx - 2 === pos.lineIdx || lines[endIdx - 2].trim() === "") endIdx -= 1;
+          }
+          const bodyLines = lines.slice(pos.lineIdx + 1, endIdx);
+          while (bodyLines.length && !bodyLines[0].trim()) bodyLines.shift();
+          while (bodyLines.length && !bodyLines[bodyLines.length - 1].trim()) bodyLines.pop();
+          cues.push({ index: idx, start_ms: pos.start, end_ms: pos.end, text: bodyLines.join("\n") });
+        }
+      }
+      return { cues, source_format: fmt, has_bom: hasBom };
+    }
+
+    function auditCues(cues) {
+      const issues = [];
+      const counts = {};
+      Object.keys(RULE_META).forEach((k) => { counts[k] = 0; });
+
+      function add(rule, cue, msg) {
+        counts[rule] = (counts[rule] || 0) + 1;
+        issues.push({
+          rule,
+          severity: RULE_META[rule].sev,
+          cue_index: cue.index,
+          timecode: `${formatTsSrt(cue.start_ms)} --> ${formatTsSrt(cue.end_ms)}`,
+          message: msg
+        });
+      }
+
+      let maxCps = 0;
+      for (let i = 0; i < cues.length; i++) {
+        const cue = cues[i];
+        const dur = cue.end_ms - cue.start_ms;
+        const clean = stripStyleTags(cue.text);
+        const lines = clean.split("\n").filter((l) => l.trim().length > 0);
+
+        if (!lines.length) {
+          add("empty_text", cue, `Cue #${cue.index} has empty visible text.`);
+        } else {
+          if (lines.length > 2) {
+            add("too_many_lines", cue, `Cue #${cue.index} has ${lines.length} lines (max 2).`);
+          }
+          let worstOver = 0, worstLen = 0, worstLim = 0, worstLang = "EN";
+          for (const ln of lines) {
+            const cjk = isCjkDominant(ln);
+            const lim = cjk ? 24 : 45;
+            if (ln.length > lim && (ln.length - lim) > worstOver) {
+              worstOver = ln.length - lim;
+              worstLen = ln.length;
+              worstLim = lim;
+              worstLang = cjk ? "CN" : "EN";
+            }
+          }
+          if (worstOver > 0) {
+            add("long_line", cue, `Cue #${cue.index} ${worstLang} line length ${worstLen} > ${worstLim}.`);
+          }
+        }
+
+        if (dur <= 0) {
+          add("negative_duration", cue, `Cue #${cue.index} non-positive duration (${dur} ms).`);
+        } else {
+          if (dur < 400) add("too_short", cue, `Cue #${cue.index} duration ${dur} ms < 400 ms.`);
+          else if (dur > 7000) add("too_long", cue, `Cue #${cue.index} duration ${dur} ms > 7000 ms.`);
+          if (lines.length) {
+            const cjk = isCjkDominant(clean);
+            const chars = cjk
+              ? lines.reduce((acc, l) => acc + l.replace(/\s+/g, "").length, 0)
+              : lines.join(" ").length;
+            const cps = chars / (dur / 1000);
+            if (cps > maxCps) maxCps = cps;
+            const lim = cjk ? 20 : 22;
+            if (cps > lim) {
+              add("high_cps", cue, `Cue #${cue.index} speed ${cps.toFixed(1)} ${cjk ? "CN" : "EN"} chars/s > ${lim}.`);
+            }
+          }
+        }
+
+        if (i > 0) {
+          const prev = cues[i - 1];
+          if (prev.end_ms > cue.start_ms) {
+            add("overlap", cue, `Cue #${cue.index} overlaps cue #${prev.index} by ${prev.end_ms - cue.start_ms} ms.`);
+          } else {
+            const gap = cue.start_ms - prev.end_ms;
+            if (gap > 15000) {
+              add("large_gap", cue, `Gap of ${gap} ms after cue #${prev.index} exceeds 15,000 ms.`);
+            }
+          }
+        }
+      }
+
+      let score = 0;
+      if (cues.length > 0) {
+        const scale = Math.max(1, cues.length / 10);
+        let ded = 0;
+        for (const [rule, cnt] of Object.entries(counts)) {
+          if (!cnt) continue;
+          const meta = RULE_META[rule];
+          ded += Math.min(meta.cap, (meta.weight * cnt) / scale);
+        }
+        score = Math.round(Math.max(0, Math.min(100, 100 - ded)) * 10) / 10;
+      }
+
+      return { score, total_cues: cues.length, issue_count: issues.length, issue_counts: counts, issues, max_cps: Math.round(maxCps * 10) / 10 };
+    }
+
+    function wrapText(text) {
+      const rawLines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+      if (!rawLines.length) return text;
+      const ok = rawLines.length <= 2 && rawLines.every((l) => l.length <= (isCjkDominant(l) ? 24 : 45));
+      if (ok) return rawLines.join("\n");
+
+      const cjk = isCjkDominant(rawLines.join(" "));
+      const merged = (cjk ? rawLines.join("") : rawLines.join(" ")).replace(/\s+/g, " ").trim();
+      const maxLen = cjk ? 24 : 45;
+
+      if (cjk) {
+        const punct = new Set("，。！？、；：）》】」』,.!?;:".split(""));
+        if (merged.length <= maxLen * 2) {
+          const minS = Math.max(1, merged.length - maxLen);
+          const maxS = Math.min(merged.length - 1, maxLen);
+          const mid = Math.ceil(merged.length / 2);
+          let best = null, dist = 1e9;
+          for (let p = minS; p <= maxS; p++) {
+            if (punct.has(merged[p - 1]) && Math.abs(p - mid) < dist) { dist = Math.abs(p - mid); best = p; }
+          }
+          const cut = best !== null ? best : Math.min(maxS, Math.max(minS, mid));
+          return merged.slice(0, cut).trim() + "\n" + merged.slice(cut).trim();
+        }
+        const out = [];
+        let rem = merged;
+        while (rem.length > maxLen) {
+          let cut = maxLen;
+          for (let p = maxLen; p > Math.floor(maxLen / 2); p--) {
+            if (punct.has(rem[p - 1]) || rem[p - 1] === " ") { cut = p; break; }
+          }
+          out.push(rem.slice(0, cut).trim());
+          rem = rem.slice(cut).trim();
+        }
+        if (rem) out.push(rem);
+        return out.join("\n");
+      }
+
+      const words = merged.split(" ");
+      if (merged.length <= maxLen * 2) {
+        const target = merged.length / 2;
+        let best = null, bestDiff = 1e9;
+        for (let i = 1; i < words.length; i++) {
+          const l = words.slice(0, i).join(" ");
+          const r = words.slice(i).join(" ");
+          if (l.length <= maxLen && r.length <= maxLen && Math.abs(l.length - target) < bestDiff) {
+            bestDiff = Math.abs(l.length - target);
+            best = [l, r];
+          }
+        }
+        if (best) return best.join("\n");
+      }
+      const out = [];
+      let cur = "";
+      for (const w of words) {
+        const cand = cur ? `${cur} ${w}` : w;
+        if (cand.length <= maxLen) cur = cand;
+        else { if (cur) out.push(cur); cur = w; }
+      }
+      if (cur) out.push(cur);
+      return out.join("\n");
+    }
+
+    function fixCues(cues, opts) {
+      let factor = Number(opts.speedFactor) || 1;
+      if (opts.fpsPreset && FPS_PRESETS[opts.fpsPreset]) factor *= FPS_PRESETS[opts.fpsPreset];
+      const shift = Math.round(Number(opts.shiftMs) || 0);
+      const gap = 10;
+
+      const work = [];
+      cues.forEach((c, origIdx) => {
+        const s = Math.max(0, Math.round(c.start_ms * factor) + shift);
+        const e = Math.max(0, Math.round(c.end_ms * factor) + shift);
+        let t = c.text;
+        if (opts.stripTags) t = stripStyleTags(t);
+        if (opts.dropEmpty && !stripStyleTags(t).trim()) return;
+        if (opts.wrapLines && stripStyleTags(t).trim()) t = wrapText(t);
+        work.push({ origIdx, cue: { index: c.index, start_ms: s, end_ms: e, text: t } });
+      });
+
+      let list;
+      if (opts.fixOverlaps && work.length) {
+        work.sort((a, b) => (a.cue.start_ms - b.cue.start_ms) || (a.origIdx - b.origIdx));
+        list = work.map((w) => w.cue);
+        for (const c of list) {
+          if (c.end_ms <= c.start_ms) c.end_ms = c.start_ms + 1000;
+        }
+        for (let i = 0; i < list.length - 1; i++) {
+          const cur = list[i], nxt = list[i + 1];
+          if (cur.end_ms > nxt.start_ms) {
+            const cut = nxt.start_ms - gap;
+            if (cut > cur.start_ms) cur.end_ms = cut;
+            else {
+              cur.end_ms = cur.start_ms + 400;
+              nxt.start_ms = cur.end_ms + gap;
+              if (nxt.end_ms <= nxt.start_ms) nxt.end_ms = nxt.start_ms + 500;
+            }
+          }
+        }
+      } else {
+        list = work.map((w) => w.cue);
+      }
+      return list.map((c, i) => ({ index: i + 1, start_ms: c.start_ms, end_ms: c.end_ms, text: c.text }));
+    }
+
+    function serializeSrt(cues) {
+      return cues.map((c, i) => `${i + 1}\n${formatTsSrt(c.start_ms)} --> ${formatTsSrt(c.end_ms)}\n${c.text}`).join("\n\n") + (cues.length ? "\n" : "");
+    }
+
+    function serializeVtt(cues) {
+      return "WEBVTT\n\n" + cues.map((c, i) => `${i + 1}\n${formatTsVtt(c.start_ms)} --> ${formatTsVtt(c.end_ms)}\n${c.text}`).join("\n\n") + (cues.length ? "\n" : "");
+    }
+
+    function serializeAss(cues, title) {
+      const header = [
+        "[Script Info]",
+        `Title: ${title || "SubSync Audit Export"}`,
+        "ScriptType: v4.00+",
+        "PlayResX: 1920",
+        "PlayResY: 1080",
+        "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+        "Style: Default,Arial,54,&H00FFFFFF,&H000000FF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,2,1,2,30,30,30,1",
+        "",
+        "[Events]",
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
+      ];
+      for (const c of cues) {
+        header.push(`Dialogue: 0,${formatTsAss(c.start_ms)},${formatTsAss(c.end_ms)},Default,,0,0,0,,${c.text.replace(/\n/g, "\\N")}`);
+      }
+      return header.join("\n") + "\n";
+    }
+
+    function exportMarkdown(cues, title) {
+      const total = cues.reduce((m, c) => Math.max(m, c.end_ms), 0);
+      const out = [`# ${title || "Subtitle Transcript"}`, "", `> Cues: ${cues.length} | Total Duration: \`${formatTsClock(total)}\``, ""];
+      for (const c of cues) {
+        const clean = stripStyleTags(c.text);
+        const parts = clean.split("\n").map((l) => l.trim()).filter(Boolean);
+        if (!parts.length) continue;
+        const joined = isCjkDominant(clean) ? parts.join("") : parts.join(" ");
+        out.push(`- **\`[${formatTsClock(c.start_ms)}]\`** ${joined}`);
+      }
+      return out.join("\n") + "\n";
+    }
+
+    function renderIssuesSafe(issues) {
+      const container = $("issue-list");
+      container.replaceChildren();
+      if (!issues.length) {
+        const ok = document.createElement("div");
+        ok.className = "empty-state";
+        ok.textContent = currentLang === "zh" ? "未发现异常 — 字幕时间轴与可读性全部达标！" : "Zero issues detected — subtitle passes all 9 QC checks!";
+        container.appendChild(ok);
+        return;
+      }
+      for (const issue of issues) {
+        const row = document.createElement("div");
+        row.className = `issue-item ${issue.severity}`;
+
+        const badge = document.createElement("span");
+        badge.className = `badge ${issue.severity}`;
+        badge.textContent = issue.rule;
+
+        const body = document.createElement("div");
+        const tc = document.createElement("span");
+        tc.className = "issue-meta";
+        tc.textContent = issue.timecode;
+        const msg = document.createElement("span");
+        msg.textContent = issue.message;
+
+        body.appendChild(tc);
+        body.appendChild(msg);
+        row.appendChild(badge);
+        row.appendChild(body);
+        container.appendChild(row);
+      }
+    }
+
+    function runAuditAndFix() {
+      const raw = $("input-sub").value;
+      if (!raw.trim()) {
+        $("st-score").textContent = "—";
+        $("st-fmt").textContent = "—";
+        $("st-cues").textContent = "0";
+        $("st-issues").textContent = "0";
+        $("st-cps").textContent = "0";
+        $("score-delta").textContent = "—";
+        $("output-sub").value = "";
+        lastFixedCues = [];
+        return;
+      }
+
+      const parsed = parseSubtitles(raw, currentFilename);
+      const before = auditCues(parsed.cues);
+      lastAuditBefore = before;
+
+      const fixed = fixCues(parsed.cues, {
+        shiftMs: Number($("opt-shift").value) || 0,
+        speedFactor: Number($("opt-speed").value) || 1,
+        fpsPreset: $("opt-fps").value,
+        fixOverlaps: $("opt-overlaps").checked,
+        stripTags: $("opt-strip").checked,
+        wrapLines: $("opt-wrap").checked,
+        dropEmpty: $("opt-drop-empty").checked
+      });
+      lastFixedCues = fixed;
+      const after = auditCues(fixed);
+      lastAuditAfter = after;
+
+      const circle = $("score-circle");
+      circle.classList.remove("good", "warn", "bad");
+      if (before.score >= 85) circle.classList.add("good");
+      else if (before.score >= 60) circle.classList.add("warn");
+      else circle.classList.add("bad");
+
+      $("st-score").textContent = String(before.score);
+      $("st-fmt").textContent = parsed.source_format.toUpperCase();
+      $("st-cues").textContent = String(before.total_cues);
+      $("st-issues").textContent = String(before.issue_count);
+      $("st-cps").textContent = String(before.max_cps);
+      $("file-meta").textContent = `${currentFilename} · ${currentEncoding}${parsed.has_bom ? " (BOM)" : ""}`;
+      $("score-delta").textContent = currentLang === "zh"
+        ? `修复后评分: ${after.score} / 100 (剩余异常 ${after.issue_count})`
+        : `After Fix: ${after.score} / 100 (${after.issue_count} issues left)`;
+
+      renderIssuesSafe(before.issues);
+
+      const fmt = $("opt-format").value;
+      const title = currentFilename.replace(/\.[^.]+$/, "") || "SubSync Export";
+      if (fmt === "vtt") $("output-sub").value = serializeVtt(fixed);
+      else if (fmt === "ass") $("output-sub").value = serializeAss(fixed, title);
+      else if (fmt === "md") $("output-sub").value = exportMarkdown(fixed, title);
+      else $("output-sub").value = serializeSrt(fixed);
+    }
+
+    async function loadFile(file) {
+      if (!file) return;
+      currentFilename = file.name;
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let text = "";
+      try {
+        text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        currentEncoding = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? "utf-8-bom" : "utf-8";
+      } catch (_err) {
+        try {
+          text = new TextDecoder("gb18030").decode(bytes);
+          currentEncoding = "gb18030";
+        } catch (_err2) {
+          text = new TextDecoder("utf-8").decode(bytes);
+          currentEncoding = "utf-8";
+        }
+      }
+      $("input-sub").value = text;
+      runAuditAndFix();
+      showToast(currentLang === "zh" ? `已加载 ${file.name} (${currentEncoding})` : `Loaded ${file.name} (${currentEncoding})`);
+    }
+
+    function downloadText(name, content, mime) {
+      const a = document.createElement("a");
+      const url = URL.createObjectURL(new Blob([content], { type: mime }));
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    const DEMO_SRT = [
+      "1",
+      "00:00:01,000 --> 00:00:04,200",
+      "{\\an8}<i>欢迎使用 SubSync Audit，这是一句超过二十四字并带有标签的长字幕测试句！</i>",
+      "",
+      "2",
+      "00:00:03,600 --> 00:00:06,200",
+      "这条字幕与上一条重叠了 600 毫秒，点击修复即可自动消除重叠。",
+      "",
+      "3",
+      "00:00:07,000 --> 00:00:06,200",
+      "Negative duration bug: end time is earlier than start!",
+      "",
+      "4",
+      "00:00:08,500 --> 00:00:08,750",
+      "Flash < 400ms",
+      "",
+      "5",
+      "00:00:26,000 --> 00:00:31,500",
+      "This English line exceeds forty-five characters so smart wrap splits it cleanly.",
+      ""
+    ].join("\n");
+
+    $("btn-demo").addEventListener("click", () => {
+      currentFilename = "demo_episode_01.srt";
+      currentEncoding = "utf-8";
+      $("input-sub").value = DEMO_SRT;
+      runAuditAndFix();
+      showToast(currentLang === "zh" ? "已载入多问题示例字幕" : "Loaded sample subtitle with QC issues");
+    });
+
+    $("btn-clear").addEventListener("click", () => {
+      $("input-sub").value = "";
+      $("output-sub").value = "";
+      $("file-meta").textContent = "—";
+      runAuditAndFix();
+      const ph = document.createElement("div");
+      ph.className = "empty-state";
+      ph.style.color = "var(--muted)";
+      ph.textContent = I18N[currentLang].issue_placeholder;
+      $("issue-list").replaceChildren(ph);
+    });
+
+    $("btn-lang").addEventListener("click", () => {
+      applyLang(currentLang === "zh" ? "en" : "zh");
+      if (lastAuditBefore) runAuditAndFix();
+    });
+
+    $("btn-reset-fix").addEventListener("click", () => {
+      $("opt-shift").value = "0";
+      $("opt-fps").value = "";
+      $("opt-speed").value = "1.0000";
+      runAuditAndFix();
+    });
+
+    document.querySelectorAll("[data-shift]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const delta = Number(btn.getAttribute("data-shift")) || 0;
+        $("opt-shift").value = String((Number($("opt-shift").value) || 0) + delta);
+        runAuditAndFix();
+      });
+    });
+
+    ["opt-shift", "opt-fps", "opt-speed", "opt-overlaps", "opt-strip", "opt-wrap", "opt-drop-empty", "opt-format"].forEach((id) => {
+      $(id).addEventListener("change", runAuditAndFix);
+    });
+    $("input-sub").addEventListener("input", runAuditAndFix);
+    $("btn-run").addEventListener("click", runAuditAndFix);
+
+    $("file-in").addEventListener("change", (e) => loadFile(e.target.files && e.target.files[0]));
+
+    const dz = $("dropzone");
+    ["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("dragover"); }));
+    ["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("dragover"); }));
+    dz.addEventListener("drop", (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) loadFile(f);
+    });
+
+    $("btn-copy").addEventListener("click", async () => {
+      const val = $("output-sub").value;
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        showToast(currentLang === "zh" ? "已复制到剪贴板" : "Copied to clipboard");
+      } catch (_err) {
+        $("output-sub").select();
+        document.execCommand("copy");
+        showToast(currentLang === "zh" ? "已复制" : "Copied");
+      }
+    });
+
+    function baseStem() { return (currentFilename || "subsync").replace(/\.[^.]+$/, ""); }
+
+    $("btn-dl-srt").addEventListener("click", () => {
+      if (!lastFixedCues.length) return;
+      downloadText(`${baseStem()}_fixed.srt`, serializeSrt(lastFixedCues), "application/x-subrip;charset=utf-8");
+    });
+    $("btn-dl-vtt").addEventListener("click", () => {
+      if (!lastFixedCues.length) return;
+      downloadText(`${baseStem()}_fixed.vtt`, serializeVtt(lastFixedCues), "text/vtt;charset=utf-8");
+    });
+    $("btn-dl-md").addEventListener("click", () => {
+      if (!lastFixedCues.length) return;
+      downloadText(`${baseStem()}_transcript.md`, exportMarkdown(lastFixedCues, baseStem()), "text/markdown;charset=utf-8");
+    });
+    $("btn-dl-json").addEventListener("click", () => {
+      if (!lastAuditBefore) return;
+      const payload = { filename: currentFilename, encoding: currentEncoding, audit_before: lastAuditBefore, audit_after: lastAuditAfter };
+      downloadText(`${baseStem()}_qc_report.json`, JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+    });
+  </script>
+</body>
+</html>

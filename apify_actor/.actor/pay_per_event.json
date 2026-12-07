@@ -1,0 +1,17 @@
+{
+  "pricingModel": "PAY_PER_EVENT",
+  "events": [
+    {
+      "eventName": "apify-actor-start",
+      "eventTitle": "Actor run start (Early-Bird Launch Price)",
+      "eventDescription": "Ultra-low launch start fee per run (zero proxy / zero GPU overhead).",
+      "eventPriceUsd": 0.001
+    },
+    {
+      "eventName": "subtitle-file-processed",
+      "eventTitle": "Subtitle file audited & fixed",
+      "eventDescription": "Charged per SRT, WebVTT, or ASS/SSA subtitle file audited and optionally repaired/converted.",
+      "eventPriceUsd": 0.0005
+    }
+  ]
+}

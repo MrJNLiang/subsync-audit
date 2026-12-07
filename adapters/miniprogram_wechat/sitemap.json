@@ -1,0 +1,4 @@
+{
+  "desc": "SubSync Audit WeChat Mini Program (工具类目)",
+  "rules": [{ "action": "allow", "page": "*" }]
+}

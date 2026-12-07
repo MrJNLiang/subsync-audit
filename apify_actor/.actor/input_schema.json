@@ -1,0 +1,86 @@
+{
+  "title": "SubSync Audit Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "urls": {
+      "title": "Subtitle File URLs",
+      "type": "array",
+      "description": "Public HTTP(S) URLs pointing to .srt, .vtt, .ass, or .ssa subtitle files.",
+      "editor": "stringList"
+    },
+    "inlineSubtitles": {
+      "title": "Inline Subtitles (Text or Base64)",
+      "type": "array",
+      "description": "List of objects: {\"filename\": \"ep01.srt\", \"content\": \"...\"} or {\"filename\": \"ep01.srt\", \"base64\": \"...\"}.",
+      "editor": "json",
+      "prefill": [
+        {
+          "filename": "demo_ep01.srt",
+          "content": "1\n00:00:01,000 --> 00:00:03,500\nWelcome to SubSync Audit!\n\n2\n00:00:03,000 --> 00:00:05,000\nThis cue overlaps the previous cue by 500ms.\n"
+        }
+      ]
+    },
+    "shiftMs": {
+      "title": "Global Time Shift (ms)",
+      "type": "integer",
+      "default": 0,
+      "description": "Shift all cues forward (+ms) or backward (-ms), e.g. +500 or -650."
+    },
+    "speedFactor": {
+      "title": "Linear Speed Multiplier",
+      "type": "number",
+      "default": 1.0,
+      "minimum": 0.1,
+      "maximum": 10.0,
+      "description": "Multiply all timestamps linearly (1.0 = unchanged). Combined with fpsPreset if both are set."
+    },
+    "fpsPreset": {
+      "title": "Broadcast FPS Conversion Preset",
+      "type": "string",
+      "default": "",
+      "enum": ["", "23.976->25", "25->23.976", "29.97->30", "30->29.97", "24->25", "25->24"],
+      "enumTitles": [
+        "None (keep original frame rate)",
+        "23.976 fps -> 25 fps (PAL speedup)",
+        "25 fps -> 23.976 fps (NTSC film)",
+        "29.97 fps -> 30 fps",
+        "30 fps -> 29.97 fps",
+        "24 fps -> 25 fps",
+        "25 fps -> 24 fps"
+      ]
+    },
+    "fixOverlaps": {
+      "title": "Auto-Fix Overlaps & Negative Durations",
+      "type": "boolean",
+      "default": true
+    },
+    "stripTags": {
+      "title": "Strip HTML & ASS Override Style Tags",
+      "type": "boolean",
+      "default": false
+    },
+    "wrapLines": {
+      "title": "Smart Wrap Long Lines (CN<=24 / EN<=45)",
+      "type": "boolean",
+      "default": false
+    },
+    "dropEmpty": {
+      "title": "Remove Empty Text Cues",
+      "type": "boolean",
+      "default": false
+    },
+    "outputFormat": {
+      "title": "Fixed Subtitle Output Format",
+      "type": "string",
+      "default": "srt",
+      "enum": ["srt", "vtt", "ass", "md", "none"],
+      "enumTitles": ["SubRip (.srt)", "WebVTT (.vtt)", "ASS v4+ (.ass)", "Markdown Transcript (.md)", "Audit Only (no fixed output)"]
+    },
+    "includeMarkdownTranscript": {
+      "title": "Also Emit Clean Markdown Transcript",
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

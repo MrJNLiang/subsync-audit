@@ -1,0 +1,274 @@
+openapi: 3.0.3
+info:
+  title: SubSync Audit — Batch Subtitle QC, Sync & Format Conversion API
+  version: 1.0.0
+  description: >
+    Audit, calibrate, repair, and convert SRT, WebVTT (.vtt), and ASS/SSA subtitle files.
+    Runs 9 timing & readability QC rules (overlap, negative duration, too short/long, CN/EN CPS,
+    long line, >2 lines, empty text, large gap), outputs a 0-100 quality score, supports millisecond
+    shift & broadcast FPS presets (23.976/25/29.97/30), and exports SRT, WebVTT, ASS, or Markdown transcripts.
+    Compatible with RapidAPI Hub, Coze (扣子) Plugins, Dify Custom Tools, and n8n HTTP Request nodes.
+  license:
+    name: MIT
+servers:
+  - url: https://your-subsync-api-host.example.com
+    description: Production HTTPS endpoint (RapidAPI / Coze / Fly.io / Alibaba FC / Tencent SCF)
+paths:
+  /health:
+    get:
+      operationId: healthCheck
+      summary: Service health check
+      responses:
+        "200":
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  version:
+                    type: string
+                    example: 1.0.0
+  /v1/subtitles/audit:
+    post:
+      operationId: auditSubtitle
+      summary: Run 9-rule timing and readability QC on an SRT, WebVTT, or ASS/SSA subtitle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuditRequest"
+      responses:
+        "200":
+          description: Structured subtitle QC report with 0-100 quality score and issue list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditResponse"
+        "400":
+          description: Invalid subtitle input or unsupported format
+  /v1/subtitles/fix:
+    post:
+      operationId: fixAndConvertSubtitle
+      summary: Calibrate timing (ms shift / FPS stretch), fix overlaps, clean tags, wrap lines, and convert format
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FixRequest"
+      responses:
+        "200":
+          description: Fixed subtitle payload alongside before/after QC scores
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FixResponse"
+        "400":
+          description: Invalid parameters or subtitle input
+  /v1/subtitles/batch:
+    post:
+      operationId: batchAuditAndFixSubtitles
+      summary: Batch audit and fix multiple episode subtitle files in a single request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BatchRequest"
+      responses:
+        "200":
+          description: Batch QC summary with per-file reports and fixed outputs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchResponse"
+components:
+  schemas:
+    AuditIssue:
+      type: object
+      properties:
+        rule:
+          type: string
+          enum:
+            - overlap
+            - negative_duration
+            - too_short
+            - too_long
+            - high_cps
+            - long_line
+            - too_many_lines
+            - empty_text
+            - large_gap
+        severity:
+          type: string
+          enum: [error, warning, info]
+        cue_index:
+          type: integer
+        start_ms:
+          type: integer
+        end_ms:
+          type: integer
+        timecode:
+          type: string
+          example: "00:00:03,000 --> 00:00:05,000"
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+    AuditRequest:
+      type: object
+      required: [content]
+      properties:
+        filename:
+          type: string
+          default: episode_01.srt
+          description: Optional filename hint for format detection (.srt, .vtt, .ass, .ssa)
+        content:
+          type: string
+          description: Raw SRT, WebVTT, or ASS/SSA subtitle text
+        format:
+          type: string
+          enum: [auto, srt, vtt, ass]
+          default: auto
+    AuditResponse:
+      type: object
+      properties:
+        filename:
+          type: string
+        source_format:
+          type: string
+          enum: [srt, vtt, ass]
+        encoding:
+          type: string
+          example: utf-8
+        score:
+          type: number
+          minimum: 0
+          maximum: 100
+        total_cues:
+          type: integer
+        issue_count:
+          type: integer
+        issue_counts:
+          type: object
+          additionalProperties:
+            type: integer
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditIssue"
+    FixRequest:
+      type: object
+      required: [content]
+      properties:
+        filename:
+          type: string
+          default: episode_01.srt
+        content:
+          type: string
+          description: Raw subtitle text (SRT, WebVTT, or ASS/SSA)
+        shift_ms:
+          type: integer
+          default: 0
+          description: Global millisecond shift (+ forward, - backward)
+        speed_factor:
+          type: number
+          default: 1.0
+          description: Linear timestamp stretch multiplier
+        fps_preset:
+          type: string
+          enum: ["", "23.976->25", "25->23.976", "29.97->30", "30->29.97", "24->25", "25->24"]
+          default: ""
+        fix_overlaps:
+          type: boolean
+          default: true
+        strip_tags:
+          type: boolean
+          default: false
+        wrap_lines:
+          type: boolean
+          default: false
+        drop_empty:
+          type: boolean
+          default: false
+        output_format:
+          type: string
+          enum: [srt, vtt, ass, md]
+          default: srt
+    FixResponse:
+      type: object
+      properties:
+        filename:
+          type: string
+        output_format:
+          type: string
+          enum: [srt, vtt, ass, md]
+        score_before:
+          type: number
+        score_after:
+          type: number
+        issue_count_before:
+          type: integer
+        issue_count_after:
+          type: integer
+        changes:
+          type: object
+          additionalProperties: true
+        output_text:
+          type: string
+    BatchRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [filename, content]
+            properties:
+              filename:
+                type: string
+              content:
+                type: string
+        shift_ms:
+          type: integer
+          default: 0
+        fps_preset:
+          type: string
+          enum: ["", "23.976->25", "25->23.976", "29.97->30", "30->29.97", "24->25", "25->24"]
+          default: ""
+        fix_overlaps:
+          type: boolean
+          default: true
+        strip_tags:
+          type: boolean
+          default: false
+        wrap_lines:
+          type: boolean
+          default: false
+        output_format:
+          type: string
+          enum: [srt, vtt, ass, md]
+          default: srt
+    BatchResponse:
+      type: object
+      properties:
+        processed_files:
+          type: integer
+        avg_score_before:
+          type: number
+        avg_score_after:
+          type: number
+        markdown_report:
+          type: string
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/FixResponse"

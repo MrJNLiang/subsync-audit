@@ -1,0 +1,44 @@
+<view class="container">
+  <view class="header">
+    <text class="title">SubSync Audit · 字幕质检与校轴</text>
+    <text class="sub">粘贴 SRT / WebVTT / ASS 字幕，一键质检打分、毫秒偏移、消除重叠与格式互转</text>
+  </view>
+
+  <textarea class="editor" placeholder="粘贴 SRT / VTT / ASS 字幕文本..." value="{{inputText}}" bindinput="onInput" maxlength="30000" />
+
+  <view class="control-row">
+    <text class="label">偏移(ms):</text>
+    <input class="shift-input" type="number" value="{{shiftMs}}" bindinput="onShiftInput" />
+    <button class="mini-btn" bindtap="onNudge" data-delta="-500">-500</button>
+    <button class="mini-btn" bindtap="onNudge" data-delta="500">+500</button>
+    <picker mode="selector" range="{{formats}}" value="{{formatIndex}}" bindchange="onFormatChange">
+      <view class="picker-btn">导出: {{formats[formatIndex]}}</view>
+    </picker>
+  </view>
+
+  <view class="actions">
+    <button class="btn primary" bindtap="onAuditAndFix">质检并修复</button>
+    <button class="btn" bindtap="onDemo">示例字幕</button>
+    <button class="btn" bindtap="onCopy">复制结果</button>
+  </view>
+
+  <view class="stats">
+    <text>格式: {{sourceFormat}}</text>
+    <text>条数: {{cueCount}}</text>
+    <text>评分: {{scoreBefore}}→{{scoreAfter}}</text>
+    <text>异常: {{issueCount}}</text>
+  </view>
+
+  <view class="issue-box" tt:if="{{issues.length > 0}}">
+    <view class="issue-item" tt:for="{{issues}}" tt:key="index">
+      <text class="issue-rule">[{{item.rule}}]</text>
+      <text class="issue-msg">{{item.message}}</text>
+    </view>
+  </view>
+
+  <textarea class="editor output" value="{{outputText}}" disabled="true" maxlength="40000" placeholder="修复并转换后的字幕将显示在这里..." />
+
+  <!-- 抖音小程序开通流量主后接入 Banner / 激励视频广告位： -->
+  <!-- <ad unit-id="YOUR_DOUYIN_BANNER_AD_UNIT_ID"></ad> -->
+  <!-- tt.createRewardedVideoAd({ adUnitId: 'YOUR_DOUYIN_REWARD_AD_UNIT_ID' }) -->
+</view>

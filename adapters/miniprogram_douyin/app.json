@@ -1,0 +1,8 @@
+{
+  "pages": ["pages/index/index"],
+  "window": {
+    "navigationBarTitleText": "SubSync 字幕质检与校轴工具",
+    "navigationBarBackgroundColor": "#080d14",
+    "navigationBarTextStyle": "white"
+  }
+}

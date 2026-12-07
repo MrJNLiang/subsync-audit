@@ -1,0 +1,38 @@
+{
+  "actorSpecification": 1,
+  "name": "subsync-audit-subtitle-qc-fixer",
+  "title": "SubSync Audit — Batch SRT, WebVTT & ASS Subtitle QC, Sync & Converter API",
+  "description": "Fast, MIT-licensed batch subtitle quality control (QC), timing calibration (ms shift & broadcast FPS 23.976/25/29.97/30 stretch), overlap repair, and SRT/VTT/ASS/Markdown converter.",
+  "version": "1.0",
+  "meta": {
+    "templateId": "python-empty"
+  },
+  "input": "./input_schema.json",
+  "dockerfile": "../Dockerfile",
+  "storages": {
+    "dataset": {
+      "actorSpecification": 1,
+      "title": "Subtitle Audit & Fix Results",
+      "views": {
+        "overview": {
+          "title": "Overview",
+          "transformation": {
+            "fields": [
+              "filename",
+              "status",
+              "source_format",
+              "encoding",
+              "score_before",
+              "score_after",
+              "issue_count_before",
+              "issue_count_after"
+            ]
+          },
+          "display": {
+            "component": "table"
+          }
+        }
+      }
+    }
+  }
+}

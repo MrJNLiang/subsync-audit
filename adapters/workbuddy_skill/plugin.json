@@ -1,0 +1,19 @@
+{
+  "id": "subsync-audit-subtitle-qc-fixer",
+  "name": "SubSync Audit 字幕批量质检、校轴与格式互转",
+  "version": "1.0.0",
+  "type": "skill",
+  "license": "MIT",
+  "pricing": {
+    "model": "free",
+    "price_cny": 0,
+    "launch_paid_price_cny": 3.9,
+    "currency": "CNY",
+    "strategy": "冷启动免费冲量，过审后可切换 ¥3.9 破冰价"
+  },
+  "entry": "run_subsync.py",
+  "readme": "SKILL.md",
+  "categories": ["video", "media-production", "creator-tools", "ai-workflow"],
+  "runtime": "python3",
+  "requirements": []
+}
