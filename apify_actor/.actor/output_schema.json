@@ -1,0 +1,13 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "SubSync Audit Output",
+  "description": "Subtitle QC audit scores, issue diagnostics, repaired subtitle outputs, and optional Markdown transcripts stored in the default dataset.",
+  "properties": {
+    "results": {
+      "type": "string",
+      "title": "Subtitle Audit & Fixed Results Dataset",
+      "description": "JSON items containing before/after QC scores, detected issues, repaired subtitle text, and transcripts.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    }
+  }
+}
