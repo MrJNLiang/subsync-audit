@@ -15,6 +15,7 @@ examples_zh:
 examples_en:
   - "Audit all SRT files in this folder, auto-fix overlapping cues, and convert 23.976fps to 25fps"
   - "Strip ASS override tags, wrap long lines, and export clean UTF-8 SRT plus a Markdown transcript"
+  - "Audit this pasted SRT snippet, shift timestamps earlier by 500ms, and auto-fix overlapping cues"
 tags:
   - subtitle
   - srt
