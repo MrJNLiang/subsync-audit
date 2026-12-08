@@ -1,11 +1,19 @@
 ---
 name: subsync-audit-subtitle-qc-fixer
-description: >-
-  针对 SRT / WebVTT (.vtt) / ASS(SSA) 外挂字幕的一键批量质检、时间轴校准与格式互转工具。自动检测 9 类常见问题（时间重叠、负时长、超短/超长、中英文超速 CPS、单行超长、超 2 行、空字幕、超长静默间隔、UTF-8-BOM/GB18030 编码异常），输出 0-100 质量评分与明细，并支持毫秒整体偏移、23.976↔25↔29.97↔30 帧率线性缩放、消除重叠、去标签、智能断行与导出 SRT/VTT/ASS/Markdown 逐字稿。100% MIT 纯 Python 标准库零依赖。
+display_name: "SubSync Audit 字幕批量质检与帧率校准"
+display_name_en: "SubSync Audit Batch Subtitle QC & FPS Sync"
+description: "针对 SRT / WebVTT / ASS 字幕的一键批量质检、时间轴校准与格式互转工具，检测 9 类常见问题并支持毫秒偏移、广播帧率缩放、消除重叠与 Markdown 逐字稿导出。"
+description_zh: "纯 Python 标准库零依赖 MIT 开源字幕质检与校轴技能。自动检测时间重叠、负时长、超速 CPS、中英超长行、GB18030 乱码等 9 项问题并输出 0-100 分，支持 23.976↔25/29.97↔30 帧率转换、一键去重叠及导出 SRT/VTT/ASS/Markdown。"
+description_en: "Zero-dependency MIT pure-Python subtitle QC and timing fixer for SRT, WebVTT, and ASS/SSA. Audits 9 timing & readability rules (0-100 score), applies ms shift and broadcast FPS presets (23.976/25/29.97/30), fixes overlaps, and exports SRT/VTT/ASS/Markdown."
 version: 1.0.0
-author: AlphaRadar
+author: "Liang Studio"
 license: MIT
-pricing: free / ¥3.9 cold-start
+examples_zh:
+  - "帮我质检这个文件夹里所有 SRT 字幕，自动修复时间重叠并从 23.976fps 转成 25fps"
+  - "把这批 GB18030 编码的 ASS 字幕清理样式标签后转成干净 UTF-8 SRT 和 Markdown 逐字稿"
+examples_en:
+  - "Audit all SRT files in this folder, auto-fix overlapping cues, and convert 23.976fps to 25fps"
+  - "Strip ASS override tags, wrap long lines, and export clean WebVTT plus a Markdown transcript"
 tags:
   - subtitle
   - srt
