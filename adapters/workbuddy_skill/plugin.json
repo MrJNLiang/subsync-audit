@@ -1,7 +1,7 @@
 {
   "id": "subsync-audit-subtitle-qc-fixer",
   "name": "SubSync Audit 字幕批量质检、校轴与格式互转",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "skill",
   "license": "MIT",
   "pricing": {
